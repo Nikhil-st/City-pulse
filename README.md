@@ -2,6 +2,10 @@
 
 **An integrated command & control centre (ICCC) for city IoT. It runs the full loop: sense → analyse → decide → act.**
 
+**Live demo:** https://citypulse-w30x.onrender.com · **API:** https://citypulse-w30x.onrender.com/docs
+
+![CityPulse operator console](docs/console.jpg)
+
 108 field devices across six Noida sectors report every 5 seconds: streetlight controllers, smart bins, water-quality stations, air monitors and junction cameras. CityPulse checks the readings against Indian standards. An AI layer catches what fixed thresholds miss. Every problem becomes one de-duplicated incident with an owning team, an SLA and a standard operating procedure. When a crew is dispatched, the fix flows back from the field and closes the incident. Every step goes into an append-only audit trail.
 
 > The field network is simulated so the demo runs anywhere. The rules, the analytics, the incident workflow and the APIs are the real thing: real gateways post to `/api/v1/telemetry`, and real cameras post to `/api/v1/integrations/trafficlens`.
