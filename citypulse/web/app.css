@@ -82,6 +82,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 
 /* leaflet dark tweaks */
 .leaflet-container{font:inherit;background:#0a121b}
+.dark-tiles{filter:invert(1) hue-rotate(185deg) brightness(.82) contrast(.92) saturate(.55)}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card2);color:var(--text);border:1px solid var(--line2);box-shadow:0 10px 30px #0008}
 .leaflet-popup-content{margin:12px 14px;min-width:230px}
 .leaflet-container a.leaflet-popup-close-button{color:var(--muted)}

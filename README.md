@@ -122,4 +122,4 @@ citypulse/
 tests/           30 tests: standards, routing, every scenario end to end, API, auth, rate limits
 ```
 
-Map data © OpenStreetMap contributors, tiles © CARTO. Leaflet (BSD-2) and Inter / JetBrains Mono (OFL) are bundled.
+Map data and tiles © OpenStreetMap contributors (for production traffic, point the tile URL at your own tile server). Leaflet (BSD-2) and Inter / JetBrains Mono (OFL) are bundled.
