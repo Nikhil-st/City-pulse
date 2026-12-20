@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track your complaint · CityPulse</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css?v=1">
+<style>
+  .wrap{max-width:560px;margin:40px auto;padding:0 16px}
+  .card{padding:22px}
+  h1{font-size:20px;margin:0 0 6px}
+  .row2{display:flex;gap:8px;margin:16px 0}
+  .row2 input{flex:1;font-family:var(--mono);text-transform:uppercase;background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:9px 10px}
+  .steps{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:0}
+  .steps li{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:0 0 16px;position:relative}
+  .steps li:before{content:"";width:12px;height:12px;border-radius:50%;background:var(--line2);margin:4px 0 0 5px;z-index:1}
+  .steps li:after{content:"";position:absolute;left:10px;top:16px;bottom:0;width:2px;background:var(--line)}
+  .steps li:last-child:after{display:none}
+  .steps li.done:before{background:var(--ok)}
+  .steps b{display:block}.steps small{color:var(--muted)}
+  .err{color:#ff8a94}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="/"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0e2a3a"/><path d="M4 17h6l3-7 5 13 3-6h7" fill="none" stroke="#34d3c0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>CityPulse</b><small>Citizen helpdesk</small></span></a></header>
+<main class="wrap">
+  <section class="card">
+    <h1>Track your complaint</h1>
+    <p class="muted">Enter the reference you received when you raised the complaint.</p>
+    <form id="f" class="row2"><input id="ref" placeholder="INC-000123" maxlength="12" required aria-label="Complaint reference"><button class="btn primary">Track</button></form>
+    <div id="out" aria-live="polite"></div>
+  </section>
+</main>
+<script>
+(() => {
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmt = (ts) => new Date(ts * 1000).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  const out = document.getElementById("out"), input = document.getElementById("ref");
+  async function track(ref) {
+    out.innerHTML = '<p class="muted">Looking up…</p>';
+    const r = await fetch(`/api/v1/complaints/${encodeURIComponent(ref)}`);
+    if (!r.ok) { out.innerHTML = '<p class="err">No complaint found with that reference.</p>'; return; }
+    const c = await r.json();
+    const when = Object.fromEntries(c.timeline.map((t) => [t.status, t.ts]));
+    const steps = [["opened", "Received", "Your complaint is registered"], ["acknowledged", "Seen by the control room", "An operator has reviewed it"],
+                   ["dispatched", "Team on the way", `Assigned to ${c.team}`], ["resolved", "Resolved", "The issue has been fixed"]];
+    out.innerHTML = `<p><b class="mono">${esc(c.ref)}</b> · ${esc(c.title)}<br><span class="muted">${c.status === "resolved" ? "Closed " + fmt(c.resolved_at) : "Expected by " + fmt(c.due_at)}</span></p>
+      <ol class="steps">${steps.map(([k, t, s]) => `<li class="${when[k] || (k === "acknowledged" && (when.dispatched || when.resolved)) ? "done" : ""}"><span><b>${t}</b><small>${when[k] ? fmt(when[k]) + " · " : ""}${esc(s)}</small></span></li>`).join("")}</ol>`;
+  }
+  document.getElementById("f").addEventListener("submit", (e) => { e.preventDefault(); const v = input.value.trim().toUpperCase(); history.replaceState(null, "", `?ref=${v}`); track(v); });
+  const q = new URLSearchParams(location.search).get("ref");
+  if (q) { input.value = q; track(q); }
+})();
+</script>
+</body>
+</html>

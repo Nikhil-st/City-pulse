@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CityPulse · Command & Control</title>
+<meta name="description" content="Integrated command and control for city IoT: live sensors, AI alerts, incidents with SOPs and SLAs, optimised waste routes and citizen complaints.">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/app.css?v=1">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" aria-label="CityPulse home">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0e2a3a"/><path d="M4 17h6l3-7 5 13 3-6h7" fill="none" stroke="#34d3c0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span><b>CityPulse</b><small>Integrated Command &amp; Control</small></span>
+  </a>
+  <div class="city"><span class="pill">Noida · demo city</span><span id="clock" class="mono">--:--:--</span><span class="muted">IST</span></div>
+  <nav class="toplinks">
+    <span id="conn" class="conn" title="Live connection"><i></i><em>Connecting</em></span>
+    <a href="/track">Track complaint</a>
+    <a href="/docs" target="_blank" rel="noopener">API</a>
+  </nav>
+</header>
+
+<section class="flow" aria-label="Sense, analyse, decide, act">
+  <div class="step"><span class="n">1</span><div><b>Sense</b><small><span id="f-sense">–</span> devices reporting every 5 s</small></div></div>
+  <div class="arrow" aria-hidden="true"></div>
+  <div class="step"><span class="n">2</span><div><b>Analyse</b><small>BIS / CPCB rules + AI anomaly &amp; forecast</small></div></div>
+  <div class="arrow" aria-hidden="true"></div>
+  <div class="step"><span class="n">3</span><div><b>Decide</b><small><span id="f-decide">–</span> open incidents with SOP &amp; SLA</small></div></div>
+  <div class="arrow" aria-hidden="true"></div>
+  <div class="step"><span class="n">4</span><div><b>Act</b><small><span id="f-act">0</span> crews en route · audit-logged</small></div></div>
+</section>
+
+<section class="kpis" id="kpis" aria-label="Key indicators"></section>
+
+<main class="grid">
+  <section class="mapcard card">
+    <div class="maptools">
+      <div class="chips" id="layerChips" role="group" aria-label="Device layers"></div>
+      <div class="legend"><span><i class="dot ok"></i>OK</span><span><i class="dot warning"></i>Warning</span><span><i class="dot fault"></i>Fault</span><span><i class="dot offline"></i>Offline</span></div>
+    </div>
+    <div id="map" role="application" aria-label="City map with devices and incidents"></div>
+    <div class="zonebar" id="zonebar"></div>
+  </section>
+
+  <aside class="side card">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="incidents">Incidents <span class="count" id="tabCount">0</span></button>
+      <button role="tab" aria-selected="false" data-tab="waste">Waste routes</button>
+      <button role="tab" aria-selected="false" data-tab="citizen">Citizen desk</button>
+      <button role="tab" aria-selected="false" data-tab="activity">Audit log</button>
+    </div>
+
+    <div class="panel" id="tab-incidents">
+      <div class="filters">
+        <select id="fCategory" aria-label="Filter by category"><option value="">All categories</option></select>
+        <label class="check"><input type="checkbox" id="fResolved"> Show resolved</label>
+      </div>
+      <ul class="incidents" id="incidentList" aria-live="polite"></ul>
+    </div>
+
+    <div class="panel" id="tab-waste" hidden>
+      <p class="lead">Bins above the threshold, plus bins the forecast says will fill within the horizon, in the shortest order from the depot (nearest-neighbour + 2-opt).</p>
+      <div class="row">
+        <label>Fill threshold <output id="thrOut">70%</output><input type="range" id="thr" min="40" max="95" step="5" value="70"></label>
+        <label>Forecast horizon <output id="horOut">4 h</output><input type="range" id="hor" min="0" max="8" step="1" value="4"></label>
+      </div>
+      <div class="routestats" id="routeStats"></div>
+      <ol class="stops" id="routeStops"></ol>
+      <div class="btnrow"><button class="btn ghost" id="btnPlan">Re-plan</button><button class="btn primary" id="btnDispatchRoute">Dispatch truck</button></div>
+    </div>
+
+    <div class="panel" id="tab-citizen" hidden>
+      <p class="lead">What a resident sees on the city's helpdesk. Complaints land on this board as incidents, routed to the owning team with an SLA.</p>
+      <form id="complaintForm" class="form">
+        <label>Issue<select name="category" id="cCategory" required></select></label>
+        <label>Details<textarea name="text" rows="3" minlength="5" maxlength="500" required placeholder="e.g. Streetlight near gate 3 has been off for two nights"></textarea></label>
+        <p class="hint">Location: <span id="cLoc">click the map to drop a pin</span></p>
+        <button class="btn primary" type="submit">Submit complaint</button>
+      </form>
+      <div id="complaintResult" class="result" hidden></div>
+    </div>
+
+    <div class="panel" id="tab-activity" hidden>
+      <p class="lead">Every action on every incident, append-only (the database refuses edits and deletes).</p>
+      <ul class="audit" id="auditList"></ul>
+    </div>
+  </aside>
+</main>
+
+<section class="card demo" aria-label="Demo controls">
+  <div>
+    <h2>Run a live scenario</h2>
+    <p>Inject a real-world fault into the field network and watch it flow through the system: telemetry changes, rules and AI catch it, an incident opens with its SOP, and dispatching a crew closes the loop.</p>
+  </div>
+  <div class="scenarios" id="scenarios"></div>
+  <div class="demo-zone"><label>Zone <select id="sZone"></select></label></div>
+</section>
+
+<footer class="foot">
+  <span>CityPulse v1.0 · simulated field network for demonstration · water limits per IS 10500:2012, AQI per CPCB NAQI</span>
+  <span><a href="/docs" target="_blank" rel="noopener">OpenAPI</a> · <a href="/health">Health</a> · <a href="/metrics">Metrics</a></span>
+</footer>
+
+<div class="drawer" id="drawer" aria-hidden="true">
+  <div class="scrim" data-close></div>
+  <article class="sheet" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <button class="x" data-close aria-label="Close">×</button>
+    <div id="drawerBody"></div>
+  </article>
+</div>
+
+<div class="toasts" id="toasts" aria-live="assertive"></div>
+
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/app.js?v=1"></script>
+</body>
+</html>
