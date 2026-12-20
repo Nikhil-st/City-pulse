@@ -422,7 +422,7 @@
   }
 
   // ------------------------------------------------------------------ live updates
-  let ws, pollTimer, lastIncidentRefresh = 0;
+  let ws, pollTimer = null, wsRetry = 4000, lastIncidentRefresh = 0;
   function onUpdate(msg) {
     if (msg.summary) renderSummary(msg.summary);
     if (msg.devices) updateMarkers(msg.devices);
@@ -442,24 +442,25 @@
   function connect() {
     const proto = location.protocol === "https:" ? "wss" : "ws";
     ws = new WebSocket(`${proto}://${location.host}/ws`);
-    ws.onopen = () => { setConn(true); clearInterval(pollTimer); };
+    ws.onopen = () => { setConn(true); clearInterval(pollTimer); pollTimer = null; wsRetry = 4000; };
     ws.onmessage = (e) => { try { onUpdate(JSON.parse(e.data)); } catch (err) { console.error(err); } };
-    ws.onclose = () => { setConn(false); startPolling(); setTimeout(connect, 4000); };
+    ws.onclose = () => { if (!pollTimer) setConn(false); startPolling(); wsRetry = Math.min(wsRetry * 2, 60000); setTimeout(connect, wsRetry); };
     ws.onerror = () => ws.close();
   }
   setInterval(() => { if (ws?.readyState === 1) ws.send("ping"); }, 25000);
   function startPolling() {
-    clearInterval(pollTimer);
+    if (pollTimer) return;
     pollTimer = setInterval(async () => {
       try {
         const [s, d] = await Promise.all([api("/api/v1/summary"), api("/api/v1/devices")]);
         renderSummary(s); updateMarkers(d); loadIncidents();
-      } catch { /* server waking up */ }
+        setConn(true, "Live (polling)");
+      } catch { setConn(false); }
     }, 6000);
   }
-  function setConn(live) {
+  function setConn(live, label) {
     $("#conn").classList.toggle("live", live);
-    $("#conn em").textContent = live ? "Live" : "Reconnecting";
+    $("#conn em").textContent = live ? label || "Live" : "Reconnecting";
   }
   setInterval(() => { $("#clock").textContent = new Date().toLocaleTimeString("en-GB", IST); }, 1000);
 
