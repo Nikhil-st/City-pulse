@@ -210,6 +210,14 @@
   drawer.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeDrawer(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && drawer.classList.contains("open")) closeDrawer(); });
 
+  async function refreshOpenIncident() {
+    try {
+      const i = await api(`/api/v1/incidents/${S.openId}`);
+      const typing = document.activeElement?.id === "noteIn";
+      if (!typing) renderIncident(i);
+    } catch { /* ignore */ }
+  }
+
   async function openIncident(id) {
     S.openId = id;
     const i = await api(`/api/v1/incidents/${id}`);
@@ -436,7 +444,7 @@
       lastIncidentRefresh = Date.now();
       loadIncidents();
       if (S.tab === "activity") loadAudit();
-      if (S.openId && changed.some((i) => i.id === S.openId)) openIncident(S.openId);
+      if (S.openId && changed.some((i) => i.id === S.openId)) refreshOpenIncident();
     }
   }
   function connect() {
@@ -454,6 +462,8 @@
       try {
         const [s, d] = await Promise.all([api("/api/v1/summary"), api("/api/v1/devices")]);
         renderSummary(s); updateMarkers(d); loadIncidents();
+        if (S.openId && drawer.classList.contains("open")) refreshOpenIncident();
+        if (S.tab === "activity") loadAudit();
         setConn(true, "Live (polling)");
       } catch { setConn(false); }
     }, 6000);
